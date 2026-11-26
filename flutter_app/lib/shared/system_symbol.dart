@@ -2,7 +2,9 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// iOS 使用原 App 的 SF Symbols 字形；其他平台保留 Flutter fallback。
+import 'android_symbols.dart';
+
+/// iOS 使用系統字形，Android 使用相近的圖示，其餘平台使用呼叫端提供的字形。
 class SystemSymbol extends StatefulWidget {
   const SystemSymbol(
     this.name, {
@@ -60,21 +62,32 @@ class _SystemSymbolState extends State<SystemSymbol> {
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder(
-    future: _image,
-    builder: (context, snapshot) {
-      final image = snapshot.data;
-      if (image == null) {
-        return Icon(widget.fallback, size: widget.size, color: widget.color);
-      }
-      return Image.memory(
-        image['bytes'] as Uint8List,
-        width: (image['width'] as num).toDouble(),
-        height: (image['height'] as num).toDouble(),
+  Widget build(BuildContext context) {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      return AndroidSymbol(
+        name: widget.name,
+        size: widget.size,
+        weight: widget.weight,
         color: widget.color ?? CupertinoTheme.of(context).primaryColor,
-        gaplessPlayback: true,
-        excludeFromSemantics: true,
+        fallback: widget.fallback,
       );
-    },
-  );
+    }
+    return FutureBuilder(
+      future: _image,
+      builder: (context, snapshot) {
+        final image = snapshot.data;
+        if (image == null) {
+          return Icon(widget.fallback, size: widget.size, color: widget.color);
+        }
+        return Image.memory(
+          image['bytes'] as Uint8List,
+          width: (image['width'] as num).toDouble(),
+          height: (image['height'] as num).toDouble(),
+          color: widget.color ?? CupertinoTheme.of(context).primaryColor,
+          gaplessPlayback: true,
+          excludeFromSemantics: true,
+        );
+      },
+    );
+  }
 }

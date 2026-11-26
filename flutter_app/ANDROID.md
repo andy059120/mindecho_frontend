@@ -5,7 +5,7 @@
 - Flutter：由 `.fvmrc` 固定為 3.47.8。
 - 最低版本：Android 7.0（API 24）。
 - Application ID：`com.mindecho.mindecho_flutter`。
-- 顯示名稱：MindEcho；圖示沿用現有品牌資產。
+- 顯示名稱：PsychEcho，桌面圖示沿用 iOS 版的心形品牌資產，並支援 Android 自適應圖示。
 - `compileSdk`、`targetSdk`、NDK 沿用固定 Flutter SDK 的設定。
 
 ## 啟動與建置
@@ -29,7 +29,7 @@ Release APK 位於 `build/app/outputs/flutter-apk/app-release.apk`。目前沿�
 - 僅作用中分頁接收系統返回；隱藏分頁保留導覽堆疊。功能介紹覆蓋層優先關閉。
 - 啟用 Android 返回 callback；沿用 Cupertino 頁面轉場，不宣稱已具備 Material predictive back 的全部動畫。
 - 保留 edge-to-edge，透過 SafeArea、鍵盤 inset 與系統列圖示樣式適配畫面。
-- SF Symbols 的 iOS MethodChannel 不在 Android 呼叫，使用各元件既有 Flutter fallback。
+- iOS 透過 MethodChannel 顯示 SF Symbols。Android 使用 Cupertino 字形或獨立畫製的對應圖示，包含歡迎頁插圖、聊天模式、量表及求助資源。
 - Session、email、草稿與收藏中繼資料使用 flutter_secure_storage 的 Android 實作；不儲存密碼。
 - 停用雲端備份與裝置搬移，避免加密資料與裝置金鑰分離。App 私有媒體也不進入系統備份；解除安裝會移除本機資料。
 - 媒體選取前保存原帳號、用途與操作 ID。登入後恢復尚未完成的選取結果；寫入失敗保留路徑供重試，以操作 ID 避免重複新增收藏。
