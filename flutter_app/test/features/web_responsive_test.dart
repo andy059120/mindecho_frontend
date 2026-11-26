@@ -27,6 +27,16 @@ void main() {
   ]) {
     testWidgets('Web ${size.width}：歡迎、政策閱讀與返回無溢位', (tester) async {
       await startApp(tester, size: size);
+      expect(find.byType(PageView), findsNothing);
+      expect(find.text('用自己的步調，照顧心情'), findsOneWidget);
+      final login = find.text('立即登入');
+      await tester.ensureVisible(login);
+      await tester.tap(login);
+      await tester.pumpAndSettle();
+      expect(find.text('歡迎回來'), findsOneWidget);
+      expect(find.text('查看隱私權保護政策與使用聲明'), findsOneWidget);
+      await tester.tap(find.text('返回首頁'));
+      await tester.pumpAndSettle();
       final policy = find.text('隱私政策').last;
       await tester.ensureVisible(policy);
       await tester.tap(policy);
@@ -52,7 +62,7 @@ void main() {
     });
   }
 
-  testWidgets('Web 調整視窗保留分頁狀態，側邊導覽、雙欄與功能介紹可操作', (tester) async {
+  testWidgets('Web 調整視窗保留分頁狀態，頂部導覽、雙欄與功能介紹可操作', (tester) async {
     final reportError = FlutterError.onError;
     FlutterError.onError = (details) {
       printOnFailure(details.toString());
@@ -110,7 +120,7 @@ void main() {
     await tester.tap(find.text('功能介紹'));
     await tester.pumpAndSettle();
     expect(
-      tester.widget<TabTourOverlay>(find.byType(TabTourOverlay)).sidebar,
+      tester.widget<TabTourOverlay>(find.byType(TabTourOverlay)).topNavigation,
       isTrue,
     );
     await tester.tap(find.text('略過'));

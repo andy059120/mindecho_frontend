@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../../app/theme.dart';
@@ -20,13 +21,16 @@ class AuthBrand extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SystemSymbol(
-          'brain.head.profile',
-          size: iconSize,
-          weight: 'bold',
-          color: AppColors.orange,
-          fallback: CupertinoIcons.person_crop_circle,
-        ),
+        if (kIsWeb)
+          WebAppIcon(size: iconSize)
+        else
+          SystemSymbol(
+            'brain.head.profile',
+            size: iconSize,
+            weight: 'bold',
+            color: AppColors.orange,
+            fallback: CupertinoIcons.person_crop_circle,
+          ),
         const SizedBox(width: 8),
         Text(
           'PsychEcho',
@@ -361,3 +365,55 @@ class AuthCard extends StatelessWidget {
 
 bool isEmail(String value) =>
     RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value.trim());
+
+class WebAppIcon extends StatelessWidget {
+  const WebAppIcon({required this.size, super.key});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(size * .22),
+    child: Image(
+      image: const ExactAssetImage('web/icons/Icon-192.png'),
+      width: size,
+      height: size,
+      excludeFromSemantics: true,
+      errorBuilder: (context, error, stackTrace) => Icon(
+        CupertinoIcons.heart_circle,
+        size: size,
+        color: AppColors.orange,
+      ),
+    ),
+  );
+}
+
+/// 頁首提供一致的網站品牌與返回入口。
+class WebAuthHeader extends StatelessWidget {
+  const WebAuthHeader({this.onBack, super.key});
+  final VoidCallback? onBack;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: CupertinoColors.white,
+      border: Border(
+        bottom: BorderSide(color: AppColors.lightBrown.withValues(alpha: .24)),
+      ),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          const Flexible(child: AuthBrand(size: 21, iconSize: 21)),
+          if (onBack case final back?)
+            CupertinoButton(
+              onPressed: back,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: const Text('返回首頁', style: TextStyle(fontSize: 14)),
+            ),
+        ],
+      ),
+    ),
+  );
+}

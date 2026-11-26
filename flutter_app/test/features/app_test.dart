@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -69,7 +70,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('專業心理支持'), findsOneWidget);
+    expect(find.text(kIsWeb ? '用自己的步調，照顧心情' : '專業心理支持'), findsOneWidget);
     await tester.tap(find.text('立即登入'));
     await tester.pumpAndSettle();
     expect(find.text('歡迎回來'), findsOneWidget);
@@ -98,7 +99,7 @@ void main() {
     expect(find.text('我在這裡傾聽'), findsOneWidget);
     await auth.logout();
     await tester.pumpAndSettle();
-    expect(find.text('專業心理支持'), findsOneWidget);
+    expect(find.text(kIsWeb ? '用自己的步調，照顧心情' : '專業心理支持'), findsOneWidget);
     expect(find.text('我在這裡傾聽'), findsNothing);
     expect(tester.takeException(), isNull);
   });

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -55,19 +56,21 @@ Future<AuthController> startApp(
 void main() {
   testWidgets('未登入先顯示四頁歡迎輪播，登入頁可關閉回原入口', (tester) async {
     await startApp(tester);
-    expect(find.text('專業心理支持'), findsOneWidget);
+    expect(find.text(kIsWeb ? '用自己的步調，照顧心情' : '專業心理支持'), findsOneWidget);
     expect(find.byType(CupertinoTextField), findsNothing);
-    await tester.drag(find.byType(PageView), const Offset(-450, 0));
-    await tester.pumpAndSettle();
-    expect(find.text('24/7 隨時陪伴'), findsOneWidget);
+    if (!kIsWeb) {
+      await tester.drag(find.byType(PageView), const Offset(-450, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('24/7 隨時陪伴'), findsOneWidget);
+    }
     await tester.tap(find.text('立即登入'));
     await tester.pumpAndSettle();
     expect(find.text('忘記密碼？'), findsOneWidget);
     expect(find.byType(CupertinoSwitch), findsNothing);
     expect(find.text('記住帳號'), findsOneWidget);
-    await tester.tap(find.byType(AuthClose));
+    await tester.tap(kIsWeb ? find.text('返回首頁') : find.byType(AuthClose));
     await tester.pumpAndSettle();
-    expect(find.text('24/7 隨時陪伴'), findsOneWidget);
+    expect(find.text(kIsWeb ? '用自己的步調，照顧心情' : '24/7 隨時陪伴'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -168,6 +171,7 @@ void main() {
 
   testWidgets('隱私政策入口可閱讀更新後完整內容並關閉', (tester) async {
     await startApp(tester);
+    await tester.ensureVisible(find.text('隱私政策'));
     await tester.tap(find.text('隱私政策'));
     await tester.pumpAndSettle();
     expect(find.text('一、前言'), findsOneWidget);

@@ -3,12 +3,10 @@ import 'package:flutter/foundation.dart';
 
 /// 依視窗空間配置導覽；平台差異由各自的 adapter 處理。
 abstract final class ResponsiveLayout {
-  static const sidebarWidth = 216.0;
-  static const dashboardMaxWidth = kIsWeb ? 1120.0 : double.infinity;
+  static const topNavigationWidth = 480.0;
+  static const dashboardMaxWidth = kIsWeb ? 1320.0 : double.infinity;
   static const bottomNavigationMaxWidth = 760.0;
 
-  /// 原生 App 維持手機風格的底部分頁，Web 寬視窗採側邊導覽。
-  static bool useSidebar(BuildContext context) => kIsWeb && wide(context);
   static bool wide(BuildContext context) =>
       MediaQuery.sizeOf(context).width >= 900;
 }

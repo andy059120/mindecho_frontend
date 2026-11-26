@@ -81,7 +81,7 @@ void main() {
     await tester.tap(find.text('功能介紹'));
     await tester.pumpAndSettle();
     expect(
-      tester.widget<TabTourOverlay>(find.byType(TabTourOverlay)).sidebar,
+      tester.widget<TabTourOverlay>(find.byType(TabTourOverlay)).topNavigation,
       isFalse,
     );
     await tester.tap(find.text('略過'));

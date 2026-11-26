@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 
 import 'theme.dart';
 import '../shared/responsive_layout.dart';
@@ -106,7 +107,7 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
-    final wide = ResponsiveLayout.useSidebar(context);
+    final wide = kIsWeb && ResponsiveLayout.wide(context);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     return PopScope(
       canPop: _tour == null,
@@ -116,9 +117,9 @@ class _MainShellState extends State<MainShell> {
       child: CupertinoPageScaffold(
         child: Stack(
           children: [
-            Row(
+            Column(
               children: [
-                if (wide) _sidebar(),
+                if (wide) _webNavigation(),
                 Expanded(
                   child: Column(
                     children: [
@@ -132,7 +133,7 @@ class _MainShellState extends State<MainShell> {
                         ),
                       Expanded(
                         child: ContentFrame(
-                          maxWidth: ResponsiveLayout.dashboardMaxWidth,
+                          maxWidth: double.infinity,
                           child: _recoveringMedia
                               ? const Center(
                                   child: CupertinoActivityIndicator(),
@@ -147,39 +148,43 @@ class _MainShellState extends State<MainShell> {
                                             enabled: i == _tab && _tour == null,
                                             child: CupertinoTabView(
                                               navigatorKey: _navigatorKeys[i],
-                                              builder: (context) => ContentFrame(
-                                                maxWidth:
-                                                    (i == 1 || i == 3) && wide
-                                                    ? 760
-                                                    : ResponsiveLayout
-                                                          .dashboardMaxWidth,
-                                                child: ResponsivePage(
-                                                  child: switch (i) {
-                                                    0 => HomePage(
-                                                      controller: _controller,
-                                                      store: _store,
-                                                      media: _media,
-                                                      catalog: widget.catalog,
-                                                      onTour: () => setState(
-                                                        () => _tour = 0,
-                                                      ),
+                                              builder: (context) =>
+                                                  ContentFrame(
+                                                    maxWidth: ResponsiveLayout
+                                                        .dashboardMaxWidth,
+                                                    child: ResponsivePage(
+                                                      child: switch (i) {
+                                                        0 => HomePage(
+                                                          controller:
+                                                              _controller,
+                                                          store: _store,
+                                                          media: _media,
+                                                          catalog:
+                                                              widget.catalog,
+                                                          onTour: () =>
+                                                              setState(
+                                                                () => _tour = 0,
+                                                              ),
+                                                        ),
+                                                        1 => ChatListPage(
+                                                          auth: widget.auth,
+                                                          content:
+                                                              widget.content,
+                                                          embedded: true,
+                                                        ),
+                                                        2 => TrackingPage(
+                                                          controller:
+                                                              _controller,
+                                                          store: _store,
+                                                        ),
+                                                        _ => ProfilePage(
+                                                          controller:
+                                                              _controller,
+                                                          media: _media,
+                                                        ),
+                                                      },
                                                     ),
-                                                    1 => ChatListPage(
-                                                      auth: widget.auth,
-                                                      content: widget.content,
-                                                      embedded: true,
-                                                    ),
-                                                    2 => TrackingPage(
-                                                      controller: _controller,
-                                                      store: _store,
-                                                    ),
-                                                    _ => ProfilePage(
-                                                      controller: _controller,
-                                                      media: _media,
-                                                    ),
-                                                  },
-                                                ),
-                                              ),
+                                                  ),
                                             ),
                                           ),
                                       ],
@@ -299,7 +304,7 @@ class _MainShellState extends State<MainShell> {
             if (_tour != null)
               Positioned.fill(
                 child: TabTourOverlay(
-                  sidebar: wide,
+                  topNavigation: wide,
                   index: _tour!,
                   title: _tabs[_tour!].$1,
                   message: _tourText[_tour!],
@@ -314,112 +319,88 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  Widget _sidebar() => Container(
-    width: ResponsiveLayout.sidebarWidth,
+  Widget _webNavigation() => DecoratedBox(
     decoration: BoxDecoration(
-      color: CupertinoColors.white.withValues(alpha: .8),
+      color: CupertinoColors.white,
       border: Border(
-        right: BorderSide(color: AppColors.lightBrown.withValues(alpha: .18)),
+        bottom: BorderSide(color: AppColors.lightBrown.withValues(alpha: .24)),
       ),
     ),
     child: SafeArea(
-      child: LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: IntrinsicHeight(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+      bottom: false,
+      child: SizedBox(
+        height: 64,
+        child: Row(
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: AuthBrand(size: 22, iconSize: 22),
+                ),
+              ),
+            ),
+            SizedBox(
+              width: ResponsiveLayout.topNavigationWidth,
+              child: Row(
                 children: [
-                  const SizedBox(height: 32),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20),
-                    child: AuthBrand(size: 23, iconSize: 23),
-                  ),
-                  const SizedBox(height: 32),
                   for (var i = 0; i < _tabs.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                      child: Semantics(
-                        selected: _tab == i,
-                        child: CupertinoButton(
-                          color: _tab == i
-                              ? AppColors.orange.withValues(alpha: .12)
-                              : null,
-                          borderRadius: BorderRadius.circular(14),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 16,
-                          ),
-                          onPressed: () => setState(() => _tab = i),
-                          child: Row(
-                            children: [
-                              SystemSymbol(
-                                _tabs[i].$2,
-                                size: 20,
-                                fallback: _tabs[i].$3,
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: Semantics(
+                          selected: _tab == i,
+                          child: CupertinoButton(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 10,
+                            ),
+                            borderRadius: BorderRadius.circular(10),
+                            color: _tab == i
+                                ? AppColors.orange.withValues(alpha: .12)
+                                : null,
+                            onPressed: () => setState(() => _tab = i),
+                            child: Text(
+                              _tabs[i].$1,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 15,
                                 color: _tab == i
-                                    ? AppColors.orange
+                                    ? AppColors.title
                                     : AppColors.mediumBrown,
+                                fontWeight: _tab == i
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  _tabs[i].$1,
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: _tab == i
-                                        ? FontWeight.w600
-                                        : FontWeight.normal,
-                                    color: _tab == i
-                                        ? AppColors.orange
-                                        : AppColors.mediumBrown,
-                                  ),
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  const Spacer(),
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          '給自己一點時間',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.darkBrown,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          '陪伴、記錄，慢慢前進。',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.mediumBrown,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        CupertinoButton(
-                          padding: EdgeInsets.zero,
-                          onPressed: () => showPrivacy(context),
-                          child: const Text(
-                            '隱私政策',
-                            style: TextStyle(fontSize: 13),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 ],
               ),
             ),
-          ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: CupertinoButton(
+                    onPressed: () => showPrivacy(context),
+                    child: const Text(
+                      '隱私政策',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: AppColors.mediumBrown,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     ),

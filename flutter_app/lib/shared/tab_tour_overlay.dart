@@ -11,10 +11,10 @@ class TabTourOverlay extends StatelessWidget {
     required this.message,
     required this.onNext,
     required this.onClose,
-    this.sidebar = false,
+    this.topNavigation = false,
     super.key,
   });
-  final bool sidebar;
+  final bool topNavigation;
   final int index;
   final String title, message;
   final VoidCallback onNext, onClose;
@@ -28,11 +28,13 @@ class TabTourOverlay extends StatelessWidget {
       );
       final navigationLeft = (constraints.maxWidth - navigationWidth) / 2;
       final itemWidth = (navigationWidth - 60) / 4;
-      final rect = sidebar
+      final rect = topNavigation
           ? Rect.fromLTWH(
-              12,
-              MediaQuery.paddingOf(context).top + 92 + index * 60,
-              ResponsiveLayout.sidebarWidth - 24,
+              (constraints.maxWidth - ResponsiveLayout.topNavigationWidth) / 2 +
+                  index * ResponsiveLayout.topNavigationWidth / 4 +
+                  3,
+              MediaQuery.paddingOf(context).top + 6,
+              ResponsiveLayout.topNavigationWidth / 4 - 6,
               52,
             )
           : Rect.fromLTWH(
@@ -63,9 +65,9 @@ class TabTourOverlay extends StatelessWidget {
           AnimatedPositioned(
             duration: const Duration(milliseconds: 200),
             curve: Curves.easeInOut,
-            left: sidebar ? ResponsiveLayout.sidebarWidth + 16 : left,
-            top: sidebar ? rect.top : null,
-            bottom: sidebar ? null : bottom + 96,
+            left: left,
+            top: topNavigation ? rect.bottom + 12 : null,
+            bottom: topNavigation ? null : bottom + 96,
             width: width,
             child: Container(
               padding: const EdgeInsets.all(12),
