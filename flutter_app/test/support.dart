@@ -47,6 +47,8 @@ final testCatalog = DashboardCatalog(
 class MemoryAccountStore implements AccountStore {
   final values = <String, String>{};
   @override
+  Future<void> clear() async => values.clear();
+  @override
   Future<String?> read(String key) async => values[key];
   @override
   Future<void> write(String key, String? value) async {

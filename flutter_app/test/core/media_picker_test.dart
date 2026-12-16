@@ -48,6 +48,16 @@ void main() {
   setUp(() => debugDefaultTargetPlatformOverride = TargetPlatform.android);
   tearDown(() => debugDefaultTargetPlatformOverride = null);
 
+  test('刪除帳號只清除該帳號的待恢復媒體', () async {
+    final pending = MemoryAccountStore();
+    final picker = MediaPicker(pendingStore: pending);
+    await pending.write('pending.v1', jsonEncode({'account': 'u1'}));
+    await picker.clearPending('u2');
+    expect(await pending.read('pending.v1'), isNotNull);
+    await picker.clearPending('u1');
+    expect(await pending.read('pending.v1'), isNull);
+  });
+
   for (final purpose in ['image', 'video', 'avatar']) {
     test('背景回收後恢復 $purpose 至原帳號與原用途', () async {
       final pending = MemoryAccountStore();

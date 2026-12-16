@@ -6,8 +6,16 @@ import 'package:video_player/video_player.dart';
 import '../storage/account_store.dart';
 
 // AccountStore 已依帳號隔離；瀏覽器版透過 secure storage 保存小型媒體。
-Future<void> writeMedia(String id, AccountStore store, String name, Uint8List data) =>
-    store.write('media.$name', base64Encode(data));
+Future<void> clearMedia(String accountId) async {
+  // 媒體會由 AccountStore.clear 一併移除，瀏覽器沒有額外的檔案目錄。
+}
+
+Future<void> writeMedia(
+  String id,
+  AccountStore store,
+  String name,
+  Uint8List data,
+) => store.write('media.$name', base64Encode(data));
 
 Future<Uint8List?> readMedia(String id, AccountStore store, String name) async {
   final raw = await store.read('media.$name');
@@ -24,4 +32,5 @@ Future<String> mediaPath(String id, AccountStore store, String name) async {
   return 'data:application/octet-stream;base64,$raw';
 }
 
-VideoPlayerController videoController(String path) => VideoPlayerController.networkUrl(Uri.parse(path));
+VideoPlayerController videoController(String path) =>
+    VideoPlayerController.networkUrl(Uri.parse(path));

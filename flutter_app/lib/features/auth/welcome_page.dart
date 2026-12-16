@@ -28,6 +28,29 @@ class _WelcomePageState extends State<WelcomePage>
   final _pager = PageController();
   int _page = 0;
   @override
+  void initState() {
+    super.initState();
+    final notice = widget.auth.takeWelcomeNotice();
+    if (notice == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      showCupertinoDialog<void>(
+        context: context,
+        builder: (context) => CupertinoAlertDialog(
+          title: Text(notice.title),
+          content: notice.detail == null ? null : Text(notice.detail!),
+          actions: [
+            CupertinoDialogAction(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('確定'),
+            ),
+          ],
+        ),
+      );
+    });
+  }
+
+  @override
   void dispose() {
     _animation.dispose();
     _pager.dispose();

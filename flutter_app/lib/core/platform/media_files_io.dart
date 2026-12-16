@@ -7,17 +7,38 @@ import 'package:video_player/video_player.dart';
 
 import '../storage/account_store.dart';
 
-Future<String> mediaPath(String accountId, AccountStore store, String name) async {
+Future<Directory> _accountFolder(String accountId) async {
+  if (accountId.isEmpty) throw const FormatException('缺少帳號識別碼');
+  final base = await getApplicationDocumentsDirectory();
+  return Directory(
+    '${base.path}/mindecho/${base64Url.encode(utf8.encode(accountId))}',
+  );
+}
+
+Future<void> clearMedia(String accountId) async {
+  final folder = await _accountFolder(accountId);
+  if (await folder.exists()) await folder.delete(recursive: true);
+}
+
+Future<String> mediaPath(
+  String accountId,
+  AccountStore store,
+  String name,
+) async {
   if (name.contains('/') || name.contains('\\') || name == '..') {
     throw const FormatException('無效的本機檔名');
   }
-  final base = await getApplicationDocumentsDirectory();
-  final folder = Directory('${base.path}/mindecho/${base64Url.encode(utf8.encode(accountId))}');
+  final folder = await _accountFolder(accountId);
   await folder.create(recursive: true);
   return '${folder.path}/$name';
 }
 
-Future<void> writeMedia(String id, AccountStore store, String name, Uint8List data) async {
+Future<void> writeMedia(
+  String id,
+  AccountStore store,
+  String name,
+  Uint8List data,
+) async {
   await File(await mediaPath(id, store, name)).writeAsBytes(data);
 }
 
@@ -31,4 +52,5 @@ Future<void> deleteMedia(String id, AccountStore store, String name) async {
   if (await file.exists()) await file.delete();
 }
 
-VideoPlayerController videoController(String path) => VideoPlayerController.file(File(path));
+VideoPlayerController videoController(String path) =>
+    VideoPlayerController.file(File(path));

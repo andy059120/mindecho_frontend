@@ -56,6 +56,14 @@ class MediaPicker {
     if (_android) await pendingStore.write(_key, null);
   }
 
+  Future<void> clearPending(String accountId) async {
+    if (!_android) return;
+    final raw = await pendingStore.read(_key);
+    if (raw != null && jsonDecode(raw)['account'] == accountId) {
+      await pendingStore.write(_key, null);
+    }
+  }
+
   Future<void> recover(LocalMediaStore media) async {
     if (!_android) return;
     final raw = await pendingStore.read(_key);

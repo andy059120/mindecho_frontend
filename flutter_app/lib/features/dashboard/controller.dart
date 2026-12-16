@@ -109,7 +109,9 @@ class DashboardController extends ChangeNotifier {
   }
 
   Future<void> updateProfile(String email, String name) async {
-    _profile = await repository.updateProfile(email: email, name: name);
+    final updated = await repository.updateProfile(email: email, name: name);
+    // PATCH 的回應可能略過 GET 已提供的角色，仍須保留帳號操作限制。
+    _profile = {if (user['role'] != null) 'role': user['role'], ...updated};
     _notify();
   }
 

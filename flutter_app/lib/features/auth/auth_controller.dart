@@ -16,6 +16,8 @@ class AuthSession {
   final String? refreshToken;
   final Map<String, dynamic> user;
   final DateTime savedAt;
+  String get accountId =>
+      (user['userId'] ?? user['id'] ?? user['email']) as String;
   factory AuthSession.fromJson(Map<String, dynamic> json) {
     final token = json['token'] ?? json['accessToken'];
     final user = json['user'] ?? json['userData'];
@@ -50,6 +52,14 @@ class AuthController extends ChangeNotifier {
   Future<void>? _refreshing;
   Future<void> _storageQueue = Future.value();
   int _generation = 0;
+  bool _deleting = false;
+  ({String title, String? detail})? _welcomeNotice;
+
+  ({String title, String? detail})? takeWelcomeNotice() {
+    final notice = _welcomeNotice;
+    _welcomeNotice = null;
+    return notice;
+  }
 
   Future<void> _persist(Future<void> Function() operation) {
     final pending = _storageQueue.then((_) => operation());
@@ -235,6 +245,77 @@ class AuthController extends ChangeNotifier {
         await _clear();
       }
       rethrow;
+    }
+  }
+
+  Future<void> deleteAccount({
+    required String accountId,
+    required String password,
+    required Future<void> Function() clearLocalData,
+  }) async {
+    final original = session;
+    if (original == null || original.accountId != accountId) {
+      throw const ApiException('登入狀態已變更，請重新登入');
+    }
+    if (password.isEmpty) throw const ApiException('請輸入目前密碼');
+    if (_deleting) throw const ApiException('正在刪除帳號');
+    _deleting = true;
+    final generation = _generation;
+    try {
+      // 永久刪除只能由使用者確認後送出，不自動重送或接受其他 2xx。
+      try {
+        await api.request(
+          'DELETE',
+          '/user/account',
+          token: original.token,
+          body: {'password': password},
+          expectedStatus: 204,
+        );
+      } on ApiException catch (error) {
+        if (error.status == 401 && generation == _generation) {
+          _welcomeNotice = (title: '登入已失效', detail: '請重新登入後再刪除帳號。');
+          await _clear();
+          return;
+        }
+        final message = switch (error.status) {
+          400 => '請輸入目前密碼',
+          403
+              when error.message.startsWith(
+                'This account cannot be self-deleted',
+              ) =>
+            '此帳號無法自行刪除，請聯絡管理員。',
+          403 => '目前密碼不正確，請重新輸入。',
+          404 => '找不到此帳號，請重新登入後確認。',
+          429 => '嘗試次數過多，請稍後再試。',
+          null => error.message,
+          _ => '無法確認帳號是否已刪除，請稍後再試。',
+        };
+        throw ApiException(message, status: error.status);
+      }
+
+      // 回應晚於切換帳號時，仍應清除原帳號的資料，保留新的登入資訊。
+      final current = generation == _generation;
+      if (current) {
+        _generation++;
+        session = null;
+      }
+      String? warning;
+      try {
+        await Future.wait([
+          if (current) _persist(store.clear),
+          if (current) _persist(() => store.rememberEmail(null)),
+          Future.sync(clearLocalData),
+        ]);
+      } catch (_) {
+        // 遠端已刪除，不可要求使用者再次送出。
+        warning = '部分本機資料未能清除，請檢查此裝置的儲存空間。';
+      }
+      if (current && _generation == generation + 1) {
+        _welcomeNotice = (title: '您的帳號已成功刪除', detail: warning);
+        notifyListeners();
+      }
+    } finally {
+      _deleting = false;
     }
   }
 

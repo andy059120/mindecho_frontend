@@ -43,6 +43,10 @@ class LocalMediaStore {
   LocalMediaStore(this.accountId, this.store);
   final String accountId;
   final AccountStore store;
+  Future<void> clearAccountData() async {
+    await Future.wait([store.clear(), files.clearMedia(accountId)]);
+  }
+
   Future<String> path(String filename) =>
       files.mediaPath(accountId, store, filename);
 

@@ -30,6 +30,7 @@ class ApiClient {
     String? token,
     Map<String, dynamic>? body,
     Map<String, String>? query,
+    int? expectedStatus,
     Duration timeout = const Duration(seconds: 30),
   }) async {
     final uri = Uri.parse('${baseUrl.replaceFirst(RegExp(r'/$'), '')}$path')
@@ -62,6 +63,9 @@ class ApiClient {
               : fallback,
           status: response.statusCode,
         );
+      }
+      if (expectedStatus != null && response.statusCode != expectedStatus) {
+        throw const ApiException('伺服器回應狀態異常，無法確認操作結果');
       }
       if (response.bodyBytes.isEmpty) return {};
       if (payload == null) throw const ApiException('伺服器回應格式異常');

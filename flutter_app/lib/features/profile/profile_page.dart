@@ -9,12 +9,13 @@ import '../../shared/responsive_layout.dart';
 import '../../core/platform/local_media_store.dart';
 import '../../core/platform/media_picker.dart';
 import '../../shared/system_symbol.dart';
-import '../../shared/swift_detail_navigation_bar.dart';
 import '../../shared/widgets.dart';
 import '../auth/auth_widgets.dart';
 import '../auth/privacy_page.dart';
 import '../dashboard/controller.dart';
 import '../dashboard/widgets.dart';
+import 'delete_account_page.dart';
+import 'profile_navigation_bar.dart';
 import 'treasure_page.dart';
 
 String fullName(Map<String, dynamic> user) {
@@ -31,9 +32,15 @@ String displayName(Map<String, dynamic> user) {
 }
 
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({required this.controller, required this.media, super.key});
+  const ProfilePage({
+    required this.controller,
+    required this.media,
+    required this.onDeleteAccount,
+    super.key,
+  });
   final DashboardController controller;
   final LocalMediaStore media;
+  final Future<void> Function(String) onDeleteAccount;
   @override
   State<ProfilePage> createState() => _ProfilePageState();
 }
@@ -355,6 +362,27 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                     ),
                   ),
+                  if (user['role'] == null || user['role'] == 'USER') ...[
+                    const SizedBox(height: 16),
+                    CupertinoButton(
+                      onPressed: () =>
+                          Navigator.of(context, rootNavigator: true).push(
+                            CupertinoPageRoute<void>(
+                              builder: (_) => DeleteAccountPage(
+                                email: user['email'] as String?,
+                                onDelete: widget.onDeleteAccount,
+                              ),
+                            ),
+                          ),
+                      child: const Text(
+                        '刪除帳號',
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: CupertinoColors.systemRed,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -567,33 +595,6 @@ Future<void> openExternal(BuildContext context, Uri uri) async {
   }
 }
 
-Widget _infoBackButton(BuildContext context) => Semantics(
-  label: '返回',
-  button: true,
-  excludeSemantics: true,
-  onTap: () => Navigator.pop(context),
-  child: CupertinoButton(
-    padding: EdgeInsets.zero,
-    minimumSize: Size.zero,
-    onPressed: () => Navigator.pop(context),
-    child: Container(
-      width: 36,
-      height: 36,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: CupertinoColors.white.withValues(alpha: .9),
-        boxShadow: const [BoxShadow(color: Color(0x08000000), blurRadius: 4)],
-      ),
-      child: const Icon(
-        CupertinoIcons.chevron_left,
-        size: 20,
-        color: CupertinoColors.label,
-      ),
-    ),
-  ),
-);
-
 class PersonalInfoPage extends StatefulWidget {
   const PersonalInfoPage({
     required this.controller,
@@ -672,16 +673,7 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
       final user = widget.controller.user;
       return CupertinoPageScaffold(
         backgroundColor: CupertinoColors.white,
-        navigationBar: SwiftDetailNavigationBar(
-          child: CupertinoNavigationBar(
-            padding: const EdgeInsetsDirectional.only(start: 24, end: 16),
-            middle: const Text('個人資訊'),
-            automaticallyImplyLeading: false,
-            leading: _infoBackButton(context),
-            backgroundColor: CupertinoColors.white,
-            border: null,
-          ),
-        ),
+        navigationBar: profileNavigationBar(context, '個人資訊'),
         child: ContentFrame(
           maxWidth: 760,
           child: SafeArea(
@@ -949,15 +941,10 @@ class _EditInfoPageState extends State<_EditInfoPage> {
   @override
   Widget build(BuildContext context) => CupertinoPageScaffold(
     backgroundColor: CupertinoColors.systemGroupedBackground,
-    navigationBar: SwiftDetailNavigationBar(
-      child: CupertinoNavigationBar(
-        padding: const EdgeInsetsDirectional.only(start: 24, end: 16),
-        middle: const Text('編輯個人資訊'),
-        automaticallyImplyLeading: false,
-        leading: _infoBackButton(context),
-        backgroundColor: CupertinoColors.systemGroupedBackground,
-        border: null,
-      ),
+    navigationBar: profileNavigationBar(
+      context,
+      '編輯個人資訊',
+      backgroundColor: CupertinoColors.systemGroupedBackground,
     ),
     child: ContentFrame(
       maxWidth: 760,

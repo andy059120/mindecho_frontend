@@ -49,13 +49,10 @@ class _MainShellState extends State<MainShell> {
   late final _controller = DashboardController(
     DashboardRepository(widget.auth),
   );
-  late final _accountId =
-      (widget.auth.session!.user['userId'] ??
-              widget.auth.session!.user['id'] ??
-              widget.auth.session!.user['email'])
-          as String;
+  late final _accountId = widget.auth.session!.accountId;
   late final _store = widget.store ?? KeychainAccountStore(_accountId);
   late final _media = LocalMediaStore(_accountId, _store);
+  late final _picker = widget.mediaPicker ?? MediaPicker();
   final _navigatorKeys = List.generate(4, (_) => GlobalKey<NavigatorState>());
   int _tab = 0;
   bool _recoveringMedia = true;
@@ -74,13 +71,24 @@ class _MainShellState extends State<MainShell> {
       _mediaError = null;
     });
     try {
-      await (widget.mediaPicker ?? MediaPicker()).recover(_media);
+      await _picker.recover(_media);
     } catch (_) {
       if (mounted) setState(() => _mediaError = '無法恢復媒體匯入，請確認儲存空間後重試');
     } finally {
       if (mounted) setState(() => _recoveringMedia = false);
     }
   }
+
+  Future<void> _deleteAccount(String password) => widget.auth.deleteAccount(
+    accountId: _accountId,
+    password: password,
+    clearLocalData: () async {
+      await Future.wait([
+        _media.clearAccountData(),
+        _picker.clearPending(_accountId),
+      ]);
+    },
+  );
 
   Future<void> _load() async {
     await _controller.refresh();
@@ -181,6 +189,8 @@ class _MainShellState extends State<MainShell> {
                                                           controller:
                                                               _controller,
                                                           media: _media,
+                                                          onDeleteAccount:
+                                                              _deleteAccount,
                                                         ),
                                                       },
                                                     ),
