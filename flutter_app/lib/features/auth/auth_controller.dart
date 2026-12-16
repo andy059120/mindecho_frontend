@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import '../../core/network/api_client.dart';
 import '../../core/storage/session_store.dart';
 
+enum RegistrationResult { signedIn, loginRequired, emailInUse }
+
 class AuthSession {
   const AuthSession({
     required this.token,
@@ -100,23 +102,56 @@ class AuthController extends ChangeNotifier {
     required bool remember,
   }) async {
     final generation = ++_generation;
-    final payload = await api.request(
-      'POST',
-      '/auth/login',
-      body: {'email': email.trim(), 'password': password},
-    );
+    final payload = await _requestLogin(email, password);
     await _acceptAuth(payload, generation, email: email, remember: remember);
   }
 
-  Future<void> register(Map<String, dynamic> body) async {
+  Future<Map<String, dynamic>> _requestLogin(String email, String password) =>
+      api.request(
+        'POST',
+        '/auth/login',
+        body: {'email': email.trim(), 'password': password},
+      );
+
+  Future<RegistrationResult> register(Map<String, dynamic> body) async {
     final generation = ++_generation;
-    final payload = await api.request('POST', '/auth/register', body: body);
-    await _acceptAuth(
-      payload,
-      generation,
-      email: body['email'] as String,
-      remember: false,
-    );
+    final email = (body['email'] as String).trim();
+    final Map<String, dynamic> payload;
+    try {
+      payload = await api.request('POST', '/auth/register', body: body);
+    } on ApiException catch (error) {
+      if ((error.status == 400 || error.status == 409) &&
+          error.message == 'User already exists with this email') {
+        return RegistrationResult.emailInUse;
+      }
+      rethrow;
+    }
+    if (generation != _generation) throw const ApiException('登入狀態已變更');
+    final user = payload['user'] ?? payload['userData'];
+    if (payload['success'] == false ||
+        user is! Map<String, dynamic> ||
+        (user['userId'] ?? user['id'] ?? user['email']) == null) {
+      throw const ApiException('無法確認註冊結果，請先嘗試登入。');
+    }
+
+    // 目前註冊成功只回傳 user。若後端已附登入憑證，直接使用該回應。
+    final token = payload['token'] ?? payload['accessToken'];
+    try {
+      final loginPayload = token is String && token.isNotEmpty
+          ? payload
+          : await _requestLogin(email, body['password'] as String);
+      await _acceptAuth(
+        loginPayload,
+        generation,
+        email: email,
+        remember: false,
+      );
+      return RegistrationResult.signedIn;
+    } on Exception {
+      if (generation != _generation) rethrow;
+      // 帳號已建立，登入或本機儲存失敗都不應要求重新註冊。
+      return RegistrationResult.loginRequired;
+    }
   }
 
   Future<void> resetPassword({

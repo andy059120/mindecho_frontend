@@ -57,18 +57,17 @@ class _WelcomePageState extends State<WelcomePage>
     super.dispose();
   }
 
-  void _login() => Navigator.of(context).push(
+  void _login([String? email]) => Navigator.of(context).push(
     CupertinoPageRoute<void>(
       fullscreenDialog: true,
-      builder: (_) => LoginPage(auth: widget.auth),
+      builder: (_) => LoginPage(auth: widget.auth, initialEmail: email),
     ),
   );
-  void _register() => Navigator.of(context).push(
-    CupertinoPageRoute<void>(
-      fullscreenDialog: true,
-      builder: (_) => RegisterPage(auth: widget.auth),
-    ),
-  );
+
+  Future<void> _register() async {
+    final email = await showRegistration(context, widget.auth);
+    if (mounted && email != null) _login(email);
+  }
 
   @override
   Widget build(BuildContext context) => kIsWeb

@@ -19,6 +19,7 @@ Future<AuthController> startApp(
   WidgetTester tester, {
   Size size = const Size(440, 956),
   double scale = 1,
+  http.Client? client,
 }) async {
   const policyPath = 'assets/data/privacy_policy.json';
   final policyBytes = utf8.encode(privacyPolicyFixture);
@@ -35,7 +36,9 @@ Future<AuthController> startApp(
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   final auth = AuthController(
-    ApiClient(client: MockClient((_) async => http.Response('{}', 500))),
+    ApiClient(
+      client: client ?? MockClient((_) async => http.Response('{}', 500)),
+    ),
     MemoryStore(),
   );
   await tester.pumpWidget(

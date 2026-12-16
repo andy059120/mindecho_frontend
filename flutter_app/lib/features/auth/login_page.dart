@@ -15,8 +15,9 @@ import 'privacy_page.dart';
 import 'register_page.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({required this.auth, super.key});
+  const LoginPage({required this.auth, this.initialEmail, super.key});
   final AuthController auth;
+  final String? initialEmail;
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
@@ -31,7 +32,11 @@ class _LoginPageState extends State<LoginPage> {
   @override
   void initState() {
     super.initState();
-    _loadRememberedEmail();
+    if (widget.initialEmail?.isNotEmpty == true) {
+      _email.text = widget.initialEmail!;
+    } else {
+      _loadRememberedEmail();
+    }
   }
 
   Future<void> _loadRememberedEmail() async {
@@ -83,12 +88,17 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  void _register() => Navigator.of(context).push(
-    CupertinoPageRoute<void>(
-      fullscreenDialog: true,
-      builder: (_) => RegisterPage(auth: widget.auth),
-    ),
-  );
+  Future<void> _register() async {
+    final email = await showRegistration(context, widget.auth);
+    if (!mounted || email == null || email.isEmpty) return;
+    setState(() {
+      _email.text = email;
+      _password.clear();
+      _remember = false;
+      _error = null;
+    });
+  }
+
   @override
   Widget build(BuildContext context) => CupertinoPageScaffold(
     child: DecoratedBox(

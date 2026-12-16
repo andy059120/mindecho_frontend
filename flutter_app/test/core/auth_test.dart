@@ -25,7 +25,88 @@ Map<String, dynamic> sessionJson({
 };
 
 void main() {
-  test('註冊沿用既有接口並儲存後端 session', () async {
+  test('刪除後以同一信箱重建，201 未附 token 時只登入一次並使用新帳號', () async {
+    const email = 'user@example.com';
+    const password = ' test-password ';
+    const user = {'id': 'new-db-id', 'userId': 'new-id', 'email': email};
+    final store = MemoryStore()
+      ..value = jsonEncode(sessionJson())
+      ..email = email;
+    final paths = <String>[];
+    final auth = AuthController(
+      ApiClient(
+        client: MockClient((request) async {
+          paths.add(request.url.path);
+          if (request.url.path == '/api/user/account') {
+            return http.Response('', 204);
+          }
+          expect(request.headers['Authorization'], isNull);
+          if (request.url.path == '/api/auth/register') {
+            return jsonResponse({
+              'message': 'User registered successfully',
+              'user': user,
+            }, 201);
+          }
+          expect(request.url.path, '/api/auth/login');
+          expect(request.method, 'POST');
+          expect(jsonDecode(request.body), {
+            'email': email,
+            'password': password,
+          });
+          return jsonResponse({
+            'success': true,
+            'token': 'new-token',
+            'userData': {'userId': 'new-id', 'email': email},
+          });
+        }),
+      ),
+      store,
+    );
+    await auth.restore();
+    await auth.deleteAccount(
+      accountId: 'u1',
+      password: 'test',
+      clearLocalData: () async {},
+    );
+    await auth.register({'email': email, 'password': password, 'name': '測試'});
+    expect(paths, [
+      '/api/user/account',
+      '/api/auth/register',
+      '/api/auth/login',
+    ]);
+    expect(auth.session?.accountId, 'new-id');
+    expect(auth.session?.token, 'new-token');
+    expect(jsonDecode(store.value!)['user']['userId'], 'new-id');
+    expect(store.value, isNot(contains(password)));
+    expect(store.email, isNull);
+  });
+
+  test('註冊明確失敗或缺少使用者資料時不嘗試登入', () async {
+    for (final body in [
+      {
+        'success': false,
+        'user': {'id': 'u1'},
+      },
+      {'message': 'unknown'},
+    ]) {
+      final auth = AuthController(
+        ApiClient(
+          client: MockClient((request) async {
+            expect(request.url.path, '/api/auth/register');
+            return jsonResponse(body);
+          }),
+        ),
+        MemoryStore(),
+      );
+      await expectLater(
+        auth.register({'email': 'test@example.com', 'password': 'test'}),
+        throwsA(isA<ApiException>()),
+      );
+      expect(auth.session, isNull);
+    }
+  });
+
+  test('註冊已附 token 時直接儲存 session，不額外登入', () async {
     final store = MemoryStore();
     final body = <String, dynamic>{
       'email': 'new@example.com',

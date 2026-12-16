@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/services.dart';
 
 import '../../app/theme.dart';
 import '../../shared/responsive_layout.dart';
@@ -11,6 +10,15 @@ import 'auth_controller.dart';
 import 'auth_widgets.dart';
 import 'privacy_page.dart';
 import 'privacy_consent.dart';
+
+/// 點「立即登入」時回傳信箱，關閉註冊頁時則回傳 null。
+Future<String?> showRegistration(BuildContext context, AuthController auth) =>
+    Navigator.of(context).push(
+      CupertinoPageRoute<String>(
+        fullscreenDialog: true,
+        builder: (_) => RegisterPage(auth: auth),
+      ),
+    );
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({required this.auth, super.key});
@@ -152,16 +160,51 @@ class _RegisterPageState extends State<RegisterPage> {
       'supportContactInfo': contacts.first['contactInfo'],
       'mostImportantReasons': _quote.text.trim(),
     };
+    final RegistrationResult result;
     try {
-      await widget.auth.register(body);
+      result = await widget.auth.register(body);
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
-    } on PlatformException {
-      if (mounted) setState(() => _error = '無法儲存登入資訊，請重新嘗試');
+      return;
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+    if (!mounted || result == RegistrationResult.signedIn) return;
+    await _offerLogin(result);
   }
+
+  Future<void> _offerLogin(RegistrationResult result) async {
+    final existing = result == RegistrationResult.emailInUse;
+    final goToLogin = await showCupertinoDialog<bool>(
+      context: context,
+      builder: (context) => CupertinoAlertDialog(
+        title: Text(existing ? '此電子郵件已註冊' : '帳號已建立'),
+        content: Text(
+          existing ? '請使用這個信箱登入，或返回修改電子郵件。' : '自動登入未完成，請使用剛才設定的密碼登入，無需重新註冊。',
+        ),
+        actions: [
+          if (existing)
+            CupertinoDialogAction(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('修改信箱'),
+            ),
+          CupertinoDialogAction(
+            isDefaultAction: true,
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('前往登入'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (!existing || goToLogin == true) {
+      _goToLogin();
+    } else if (goToLogin == false) {
+      _changeStep(0);
+    }
+  }
+
+  void _goToLogin() => Navigator.pop(context, _email.text.trim());
 
   Future<void> _pickBirth() async {
     final selected = await showCupertinoSheet<DateTime>(
@@ -172,7 +215,12 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   @override
-  Widget build(BuildContext context) => CupertinoPageScaffold(
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_busy,
+    child: AbsorbPointer(absorbing: _busy, child: _form(context)),
+  );
+
+  Widget _form(BuildContext context) => CupertinoPageScaffold(
     child: DecoratedBox(
       decoration: const BoxDecoration(gradient: authGradient),
       child: SafeArea(
@@ -554,7 +602,7 @@ class _RegisterPageState extends State<RegisterPage> {
                           CupertinoButton(
                             padding: const EdgeInsets.only(left: 4),
                             minimumSize: Size.zero,
-                            onPressed: () => Navigator.pop(context),
+                            onPressed: _busy ? null : _goToLogin,
                             child: const Text(
                               '立即登入',
                               style: TextStyle(
